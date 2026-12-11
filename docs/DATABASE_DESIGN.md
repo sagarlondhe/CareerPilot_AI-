@@ -1,0 +1,128 @@
+# Database Design
+
+## 1. Core Collections
+
+| Collection | Purpose | Key Ownership |
+|---|---|---|
+| users | Account, profile identity and verification | self |
+| refreshSessions | Rotating auth sessions | userId |
+| careerProfiles | Candidate source-of-truth profile | userId |
+| resumes | Original and structured resume state | userId |
+| resumeChunks | Source chunks and embeddings | userId |
+| jobDescriptions | Structured job requirements | userId |
+| matchReports | Matching result snapshots | userId |
+| tailoredResumes | AI drafts, approvals and versions | userId |
+| applications | Job application records | userId |
+| interviewSessions | Questions, answers and feedback | userId |
+| auditLogs | Security and material action history | actorUserId |
+
+## 2. Entity Relationship Diagram
+
+```mermaid
+erDiagram
+  USERS ||--|| CAREER_PROFILES : owns
+  USERS ||--o{ REFRESH_SESSIONS : has
+  USERS ||--o{ RESUMES : owns
+  RESUMES ||--o{ RESUME_CHUNKS : creates
+  USERS ||--o{ JOB_DESCRIPTIONS : owns
+  USERS ||--o{ MATCH_REPORTS : owns
+  USERS ||--o{ TAILORED_RESUMES : owns
+  USERS ||--o{ APPLICATIONS : owns
+  USERS ||--o{ INTERVIEW_SESSIONS : owns
+  USERS ||--o{ AUDIT_LOGS : generates
+  RESUMES o{--o{ TAILORED_RESUMES : evidence-for
+  JOB_DESCRIPTIONS o{--o{ MATCH_REPORTS : target
+  MATCH_REPORTS o{--o| TAILORED_RESUMES : informs
+  TAILORED_RESUMES o{--o{ APPLICATIONS : linked-by
+```
+
+## 3. Schema Principles
+
+- Use ObjectId references for cross-domain relationships.
+- Embed profile subsections that are always read together and replace atomically.
+- Reference large histories and independent lifecycle records.
+- Avoid embedding unbounded arrays.
+- Store evidence references separately or as bounded structured source links.
+- Store enums for status fields and validate in Mongoose and Zod.
+- Redact passwordHash and private file keys from API responses.
+- Never accept userId from the client as an ownership field.
+
+## 4. Users
+
+Fields: name, email, passwordHash, role, isVerified, verification metadata, timestamps.
+
+Constraints: unique normalized email. PasswordHash excluded by default.
+
+Indexes: unique lower-cased email.
+
+Roles: candidate for normal operation; optional admin with no unrestricted candidate data access; add roles only when a required operation needs it.
+
+## 5. CareerProfile
+
+Fields: userId, headline, summary, personal information, technicalSkills, softSkills, experience[], education[], projects[], certifications[], achievements[], links, completion, timestamps.
+
+Fields for evidence status: sourceType, sourceId, section, reviewStatus, confidence where applicable.
+
+Indexes: { userId: 1 } unique.
+
+## 6. Resume
+
+Fields: userId, storageKey, originalName, mimeType, size, fileHash, status, processingVersion, extractedData, sourceTextStatus, uncertainty, timestamps.
+
+No raw extracted text in logs or API payloads outside retrieval-approved flows.
+
+Indexes: { userId: 1, createdAt: -1 }, { userId: 1, status: 1 }, optional unique hash for duplicate detection.
+
+## 7. ResumeChunk
+
+Fields: userId, sourceType, sourceId, section, chunkIndex, content, contentVersion, embeddingModel, embedding vector, timestamps.
+
+Indexes: userId, sourceId, compound userId/sourceId/chunkIndex. Atlas vector index includes userId filter and embedding.
+
+## 8. JobDescription
+
+Fields: userId, title, company, location, employmentType, experience, required/preferred/optional/unclear skills, responsibilities, education, certifications, seniority, keywords, sourceTextRef, sourceMetadata, analysisVersion, timestamps.
+
+Indexes: { userId: 1, createdAt: -1 }.
+
+## 9. MatchReport
+
+Fields: userId, profileId/resumeId, jobDescriptionId, overallScore, categoryScores, matches, missing, partial, evidence references, recommendations, scoringVersion, missingData, timestamps.
+
+Indexes: { userId: 1, jobDescriptionId: 1, createdAt: -1 }.
+
+## 10. TailoredResume
+
+Fields: userId, sourceResumeId, jobDescriptionId, matchReportId, content, suggestions, evidence refs, approvalStates, status, prompt/model/processing versions, timestamps.
+
+Indexes: { userId: 1, createdAt: -1 }, { userId: 1, sourceResumeId: 1 }.
+
+## 11. Applications
+
+Fields: userId, company, jobTitle, jobDescriptionId, applicationDate, status, URL, notes, interviewDates, tailoredResumeId, followUpDate, timeline, timestamps.
+
+Index: compound userId/status/applicationDate and userId/followUpDate.
+
+## 12. InterviewSession
+
+Fields: userId, targetJobDescriptionId, matchReportId, type, status, questions, answers, evaluations, progress, timestamps.
+
+## 13. AuditLog
+
+Fields: actorUserId, action, resourceType, resourceId, result, metadata, IP/device class, timestamps.
+
+Retain only necessary security metadata and redact candidate content. Define a retention policy before production.
+
+## 14. Query and Scaling Strategy
+
+- Avoid unbounded collections and API list scans.
+- Use cursor or page-number pagination where clear; enforce limits.
+- Use compound indexes matching ownership plus status/sort fields.
+- Explain plans for key queries.
+- Use transactions only for operations that must atomically commit.
+- Pool and reuse MongoDB connections.
+- Maintain backups and test restoration.
+
+## 15. Ownership and Index Review
+
+Every user-owned collection has a mandatory `userId` access rule or an enforced owner reference. Compound indexes prioritize user ownership before status, sort, or time fields. Cross-user access is tested for profile, resume, chunk, job, match, tailored resume, application, interview, refresh-session, and audit resources.
