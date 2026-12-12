@@ -6,16 +6,17 @@ Primary assets: identity credentials, private resumes, career profile evidence, 
 
 Primary threats: account takeover, IDOR, cross-user RAG retrieval, malicious uploads, prompt injection, CSRF, XSS, NoSQL injection, SSRF in optional URL retrieval, secret leakage, and provider abuse.
 
-## 2. Authentication
+## 2. Authentication (Phase 2)
 
-- Argon2id or bcrypt password hashing.
-- Short-lived access credential.
-- Rotating refresh session with server-stored hash and device metadata.
-- HttpOnly, Secure, SameSite cookies.
-- CSRF protection for cookie-mutating routes.
-- Email verification and single-use password reset tokens.
-- Login and reset rate limiting.
-- Logout revokes the current refresh session.
+- Argon2id password hashing with 19 MiB memory, two iterations and one lane.
+- Ten-minute default HS256 access JWT; explicit algorithm, issuer and audience validation.
+- Opaque 256-bit refresh secret, HMAC-hashed at rest, rotated atomically and replay-detected.
+- Session and active-user checks on every authenticated request; logout and logout-all revoke server sessions immediately.
+- HttpOnly access/refresh cookies; configurable Secure/SameSite/domain settings and restricted cookie paths.
+- Signed double-submit CSRF token plus exact Origin/Referer validation on state-changing auth requests, including registration/login.
+- Generic login errors; dummy Argon2id verification for unknown accounts.
+- Redis-backed production limits for register/login/refresh; development memory store.
+- Email verification, password reset and device fingerprinting are not implemented.
 
 ## 3. Authorization
 
@@ -56,7 +57,7 @@ Primary threats: account takeover, IDOR, cross-user RAG retrieval, malicious upl
 
 ## 7. CORS and API Abuse
 
-- Strict CORS allow-list.
+- Exact `CLIENT_URL` CORS allow-list with credentials; no wildcard credentialed CORS.
 - Helmet and security headers.
 - Rate limits for authentication, uploads, password reset, AI and assistant operations.
 - Per-user AI budgets/quotas.
@@ -68,6 +69,7 @@ Primary threats: account takeover, IDOR, cross-user RAG retrieval, malicious upl
 - Secret manager in production.
 - Separate dev/test/staging/prod credentials.
 - No secrets in Git or build artifacts.
+- Production rejects development auth-secret placeholders and insecure cookie settings.
 - Key rotation procedures.
 
 ## 9. Privacy and Logging

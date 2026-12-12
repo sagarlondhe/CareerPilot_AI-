@@ -11,7 +11,7 @@ new Worker('careerpilot', async (job) => {
   return { acknowledged: true };
 }, { connection });
 
-logger.info({ redisUrl }, 'CareerPilot worker started');
+logger.info('CareerPilot worker started');
 
 const shutdown = async () => {
   await connection.quit();

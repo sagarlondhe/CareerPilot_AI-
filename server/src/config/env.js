@@ -1,18 +1,74 @@
 import { z } from 'zod';
 
-const envSchema = z.object({
+export const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'staging', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(5000),
-  CLIENT_URL: z.string().url().default('http://localhost:5173'),
+  CLIENT_URL: z.string().url().refine((value) => new URL(value).origin === value, {
+    message: 'CLIENT_URL must be an origin URL without a path'
+  }).default('http://localhost:5173'),
   MONGO_URI: z.string().min(1).default('mongodb://127.0.0.1:27017/careerpilot'),
   REDIS_URL: z.string().min(1).default('redis://127.0.0.1:6379'),
   ACCESS_TOKEN_SECRET: z.string().min(32).default('development-access-secret-change-me-123'),
   REFRESH_TOKEN_SECRET: z.string().min(32).default('development-refresh-secret-change-me-123'),
+  CSRF_SECRET: z.string().min(32).default('development-csrf-secret-change-me-123456'),
+  ACCESS_TOKEN_TTL: z.string().regex(/^\d+[smhd]$/).default('10m'),
+  REFRESH_SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(30),
+  MAX_REFRESH_ROTATIONS: z.coerce.number().int().positive().max(10000).default(1000),
+  JWT_ISSUER: z.string().min(1).default('careerpilot-api'),
+  JWT_AUDIENCE: z.string().min(1).default('careerpilot-client'),
   COOKIE_DOMAIN: z.string().optional(),
   COOKIE_SECURE: z.enum(['true', 'false']).default('false'),
+  COOKIE_SAME_SITE: z.enum(['strict', 'lax', 'none']).default('lax'),
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
+  AUTH_RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(900000),
+  AUTH_REGISTER_LIMIT: z.coerce.number().int().positive().default(5),
+  AUTH_LOGIN_LIMIT: z.coerce.number().int().positive().default(10),
+  AUTH_REFRESH_LIMIT: z.coerce.number().int().positive().default(30),
   MAX_RESUME_UPLOAD_BYTES: z.coerce.number().int().positive().default(10485760),
   STORAGE_PROVIDER: z.enum(['local', 's3']).default('local'),
   EMAIL_PROVIDER: z.enum(['log', 'smtp']).default('log')
+}).superRefine((config, context) => {
+  if (config.COOKIE_SAME_SITE === 'none' && config.COOKIE_SECURE !== 'true') {
+    context.addIssue({
+      code: 'custom',
+      path: ['COOKIE_SECURE'],
+      message: 'COOKIE_SECURE must be true when COOKIE_SAME_SITE is none'
+    });
+  }
+
+  if (config.NODE_ENV === 'production') {
+    const unsafeSecrets = [
+      ['ACCESS_TOKEN_SECRET', config.ACCESS_TOKEN_SECRET, 'development-access-secret-change-me-123'],
+      ['REFRESH_TOKEN_SECRET', config.REFRESH_TOKEN_SECRET, 'development-refresh-secret-change-me-123'],
+      ['CSRF_SECRET', config.CSRF_SECRET, 'development-csrf-secret-change-me-123456']
+    ];
+
+    for (const [key, value, placeholder] of unsafeSecrets) {
+      if (value === placeholder || value.startsWith('dev-only-')) {
+        context.addIssue({
+          code: 'custom',
+          path: [key],
+          message: `${key} must be explicitly configured in production`
+        });
+      }
+    }
+
+    if (config.COOKIE_SECURE !== 'true') {
+      context.addIssue({
+        code: 'custom',
+        path: ['COOKIE_SECURE'],
+        message: 'COOKIE_SECURE must be true in production'
+      });
+    }
+
+    if (!config.CLIENT_URL.startsWith('https://')) {
+      context.addIssue({
+        code: 'custom',
+        path: ['CLIENT_URL'],
+        message: 'CLIENT_URL must use HTTPS in production'
+      });
+    }
+  }
 });
 
 const parsed = envSchema.safeParse(process.env);

@@ -3,9 +3,11 @@ import { createApp } from './app.js';
 import { env } from './config/env.js';
 import { connectDatabase, disconnectDatabase } from './config/database.js';
 import { logger } from './shared/logger.js';
+import { connectRedis, disconnectRedis } from './shared/redis.js';
 
 async function start() {
   await connectDatabase();
+  if (env.NODE_ENV === 'production') await connectRedis();
   const app = createApp();
   const server = createServer(app);
 
@@ -14,6 +16,7 @@ async function start() {
   const shutdown = async (signal) => {
     logger.info({ signal }, 'Shutdown requested');
     server.close(async () => {
+      if (env.NODE_ENV === 'production') await disconnectRedis();
       await disconnectDatabase();
       process.exit(0);
     });

@@ -8,13 +8,23 @@ import { env } from './config/env.js';
 import { healthRouter } from './routes/health.routes.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { logger } from './shared/logger.js';
+import { createAuthRouter } from './modules/auth/auth.routes.js';
 
-export function createApp() {
+export function createApp({ authenticationService } = {}) {
   const app = express();
 
-  app.set('trust proxy', env.NODE_ENV === 'production' ? 1 : false);
+  app.set('trust proxy', env.TRUST_PROXY_HOPS);
   app.use(helmet());
-  app.use(cors({ origin: env.CLIENT_URL, credentials: true }));
+  app.use(cors({
+    origin(origin, callback) {
+      if (!origin || origin === env.CLIENT_URL) {
+        callback(null, true);
+        return;
+      }
+      callback(null, false);
+    },
+    credentials: true
+  }));
   app.use(express.json({ limit: '1mb' }));
   app.use(cookieParser());
   app.use(pinoHttp({ logger, genReqId: () => crypto.randomUUID() }));
@@ -26,6 +36,7 @@ export function createApp() {
   }));
 
   app.use('/api/v1', healthRouter);
+  app.use('/api/v1/auth', createAuthRouter(authenticationService));
   app.use(notFoundHandler);
   app.use(errorHandler);
   return app;

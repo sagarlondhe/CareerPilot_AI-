@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-12-11  
 **Runtime used:** Node.js 22.13.0, npm 11.10.1  
-**Scope:** Root npm workspace and the client, server, and worker dependency trees. No application feature work was performed.
+**Scope:** Root npm workspace and the client, server, and worker dependency trees. The Phase 1.1 findings and remediation below are historical baseline; the Phase 2 dependency follow-up is recorded at the end.
 
 ## Executive Summary
 
@@ -128,4 +128,20 @@ No vulnerable package entries remain in the final npm audit results.
 - `server/src/routes/health.routes.test.js`
 - `docs/DEPENDENCY_SECURITY_AUDIT.md` (this report)
 
-No application feature code was changed. No Phase 2 work was started.
+The Phase 1.1 audit above was completed before Phase 2. See the follow-up below for authentication dependency changes.
+
+## Phase 2 Dependency Follow-up
+
+The authentication implementation added `argon2` for Argon2id password hashing, `jose` for JWT signing/verification, and `rate-limit-redis` to use the existing Redis dependency for shared production auth limits. Existing Phase 1.1 versions of Mongoose, Zod, Vitest, React, Vite and other dependencies were retained.
+
+After updating the lockfile with `npm install` and then validating a clean install with `npm ci`, the following commands were executed on 2026-12-11:
+
+| Command | Result |
+|---|---|
+| `npm audit` | 0 vulnerabilities |
+| `npm audit --omit=dev` | 0 vulnerabilities |
+| `npm audit --workspace=@careerpilot/client` | 0 vulnerabilities |
+| `npm audit --workspace=@careerpilot/server` | 0 vulnerabilities |
+| `npm audit --workspace=@careerpilot/worker` | 0 vulnerabilities |
+
+These are registry audit results for the lockfile at the time of execution; repeat audits during deployment and dependency updates.

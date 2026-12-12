@@ -34,7 +34,7 @@ Standard error:
 
 | Group | Purpose |
 |---|---|
-| /auth | register, login, logout, verify, reset, refresh |
+| /auth | implemented: CSRF bootstrap, register, login, logout, logout-all, refresh and current user |
 | /users | current user/settings |
 | /profile | career profile |
 | /resumes | upload, list, get, update, processing, delete |
@@ -45,18 +45,37 @@ Standard error:
 | /interviews | interview sessions and evaluations |
 | /applications | tracker CRUD, filters and analytics |
 
-## 3. Core Endpoints
+Only the `/auth` endpoints in the Phase 2 section below are implemented; other route groups are future-phase design.
+
+## 3. Implemented Phase 2 Endpoints
 
 ### Authentication
 
-- POST `/auth/register`
-- POST `/auth/login`
-- POST `/auth/logout`
-- POST `/auth/refresh`
-- POST `/auth/verify-email`
-- POST `/auth/forgot-password`
-- POST `/auth/reset-password`
-- GET `/users/me`
+- GET `/auth/csrf` — set/return a signed double-submit CSRF token.
+- POST `/auth/register` — accepts only `{ "name", "email", "password" }`; returns 201 and a sanitized user. Does not create a session.
+- POST `/auth/login` — accepts `{ "email", "password" }`; sets access and refresh cookies and returns a sanitized user. Invalid credentials are generic.
+- POST `/auth/refresh` — rotates the refresh cookie and sets a new access cookie.
+- POST `/auth/logout` — revokes the presented current session where valid and clears auth cookies; idempotent.
+- POST `/auth/logout-all` — requires authentication, revokes all active sessions and clears auth cookies.
+- GET `/auth/me` — requires authentication and returns a sanitized user.
+
+All paths are prefixed with `/api/v1`. State-changing auth requests require the CSRF cookie, matching `X-CSRF-Token`, and an approved Origin/Referer. Cookie tokens are not included in JSON responses.
+
+The success envelope is `{ "success": true, "data": ..., "meta": {} }`. `user` contains only `{ id, name, email, role, isActive, createdAt }`.
+
+| Endpoint | Request | Success response |
+|---|---|---|
+| `GET /auth/csrf` | No body | `200` with `data.csrfToken`; also sets `cp_csrf`. |
+| `POST /auth/register` | `{ "name": "...", "email": "...", "password": "..." }` | `201` with `data.user`; no auth cookies/session. |
+| `POST /auth/login` | `{ "email": "...", "password": "..." }` | `200` with `data.user`; sets `cp_access` and `cp_refresh`. |
+| `POST /auth/refresh` | No body; refresh cookie and CSRF header | `200` with `data.user`; rotates both auth cookies. |
+| `POST /auth/logout` | No body; CSRF header | `200` with `data.loggedOut`; revokes current session if valid and clears auth cookies. |
+| `POST /auth/logout-all` | No body; access cookie and CSRF header | `200` with `data.loggedOut`; revokes user sessions and clears auth cookies. |
+| `GET /auth/me` | Access cookie | `200` with `data.user`. |
+
+Errors use the standard error envelope. Invalid credentials return `401 INVALID_CREDENTIALS`; missing/invalid/revoked access returns `401`; invalid CSRF or origin returns `403 CSRF_VALIDATION_FAILED`; duplicate email returns `409 EMAIL_ALREADY_REGISTERED`; malformed or extra fields return `400 VALIDATION_ERROR`; throttling returns `429 RATE_LIMITED`.
+
+Email verification, forgot/reset password and profile modification are not implemented.
 
 ### Profile and Resumes
 
@@ -68,7 +87,7 @@ Standard error:
 - PATCH `/resumes/{id}/extracted`
 - DELETE `/resumes/{id}`
 
-### Jobs, Matching and Resume Studio
+### Future Jobs, Matching and Resume Studio (not implemented)
 
 - POST `/jobs/analyze`
 - GET/PATCH `/jobs/{id}`
@@ -79,7 +98,7 @@ Standard error:
 - POST `/tailored-resumes/{id}/approve`
 - POST `/tailored-resumes/{id}/export`
 
-### Other Modules
+### Other Future Modules (not implemented)
 
 - GET `/skills/gaps`
 - POST `/interviews/sessions`

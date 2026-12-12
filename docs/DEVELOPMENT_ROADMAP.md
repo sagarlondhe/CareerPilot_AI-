@@ -8,7 +8,7 @@ The detailed numbered phase prompts are canonical for implementation. Master pro
 |---|---|---|
 | 0 | Discovery and architecture | This document set is approved |
 | 1 | Foundation shell and infrastructure | app/build/health/tests |
-| 2 | Authentication and user management | auth/session/authorization tests |
+| 2 | Authentication and user management | auth/session/authorization tests (implemented; verify before phase approval) |
 | 3 | Career profile | owned profile CRUD and evidence structure |
 | 4 | Resume upload/parsing | private processing and review |
 | 5 | Job description intelligence | validated structured analysis |
@@ -60,3 +60,7 @@ The detailed numbered phase prompts are canonical for implementation. Master pro
 ## Recommended Approval Process
 
 Approve Phase 0, confirm assumptions, then implement only Phase 1 and stop for review.
+
+Phase 2 implementation is limited to authentication/session management, current-user access, authorization foundations, frontend auth integration, tests and documentation. Email verification, password recovery, profile management and all later product features remain future work.
+
+After Phase 2 validation, stop for review and approval before starting Phase 3.

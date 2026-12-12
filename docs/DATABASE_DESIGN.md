@@ -2,6 +2,8 @@
 
 ## 1. Core Collections
 
+Phase 2 currently implements `users` and `refreshSessions`. The remaining collections below are future-phase design targets, not implemented application functionality.
+
 | Collection | Purpose | Key Ownership |
 |---|---|---|
 | users | Account, profile identity and verification | self |
@@ -47,17 +49,23 @@ erDiagram
 - Redact passwordHash and private file keys from API responses.
 - Never accept userId from the client as an ownership field.
 
-## 4. Users
+## 4. Users (Phase 2)
 
-Fields: name, email, passwordHash, role, isVerified, verification metadata, timestamps.
+Fields: name, normalized email, passwordHash, role, isActive, timestamps.
 
-Constraints: unique normalized email. PasswordHash excluded by default.
+Constraints: unique normalized email. PasswordHash is excluded by default and from JSON/object serialization. Registration assigns the `candidate` role on the server; clients cannot set roles or active state.
 
-Indexes: unique lower-cased email.
+Indexes: unique `{ email: 1 }` lower-cased/normalized email index.
 
 Roles: candidate for normal operation; optional admin with no unrestricted candidate data access; add roles only when a required operation needs it.
 
-## 5. CareerProfile
+## 5. RefreshSession (Phase 2)
+
+Fields: userId, session `_id` (also the session/token-family identifier), current HMAC refresh-secret hash, up to `MAX_REFRESH_ROTATIONS` rotated secret hashes, expiresAt, revokedAt, lastUsedAt, rotationCount, timestamps.
+
+Indexes: `{ userId: 1, revokedAt: 1, expiresAt: 1 }`; TTL on `expiresAt` for eventual cleanup. Application queries enforce expiry and revocation immediately. No plaintext refresh token is stored. The active hash is changed with an atomic single-document compare/update; replay of any recorded rotated hash revokes that session.
+
+## 6. CareerProfile
 
 Fields: userId, headline, summary, personal information, technicalSkills, softSkills, experience[], education[], projects[], certifications[], achievements[], links, completion, timestamps.
 
@@ -65,7 +73,7 @@ Fields for evidence status: sourceType, sourceId, section, reviewStatus, confide
 
 Indexes: { userId: 1 } unique.
 
-## 6. Resume
+## 7. Resume
 
 Fields: userId, storageKey, originalName, mimeType, size, fileHash, status, processingVersion, extractedData, sourceTextStatus, uncertainty, timestamps.
 
@@ -73,47 +81,47 @@ No raw extracted text in logs or API payloads outside retrieval-approved flows.
 
 Indexes: { userId: 1, createdAt: -1 }, { userId: 1, status: 1 }, optional unique hash for duplicate detection.
 
-## 7. ResumeChunk
+## 8. ResumeChunk
 
 Fields: userId, sourceType, sourceId, section, chunkIndex, content, contentVersion, embeddingModel, embedding vector, timestamps.
 
 Indexes: userId, sourceId, compound userId/sourceId/chunkIndex. Atlas vector index includes userId filter and embedding.
 
-## 8. JobDescription
+## 9. JobDescription
 
 Fields: userId, title, company, location, employmentType, experience, required/preferred/optional/unclear skills, responsibilities, education, certifications, seniority, keywords, sourceTextRef, sourceMetadata, analysisVersion, timestamps.
 
 Indexes: { userId: 1, createdAt: -1 }.
 
-## 9. MatchReport
+## 10. MatchReport
 
 Fields: userId, profileId/resumeId, jobDescriptionId, overallScore, categoryScores, matches, missing, partial, evidence references, recommendations, scoringVersion, missingData, timestamps.
 
 Indexes: { userId: 1, jobDescriptionId: 1, createdAt: -1 }.
 
-## 10. TailoredResume
+## 11. TailoredResume
 
 Fields: userId, sourceResumeId, jobDescriptionId, matchReportId, content, suggestions, evidence refs, approvalStates, status, prompt/model/processing versions, timestamps.
 
 Indexes: { userId: 1, createdAt: -1 }, { userId: 1, sourceResumeId: 1 }.
 
-## 11. Applications
+## 12. Applications
 
 Fields: userId, company, jobTitle, jobDescriptionId, applicationDate, status, URL, notes, interviewDates, tailoredResumeId, followUpDate, timeline, timestamps.
 
 Index: compound userId/status/applicationDate and userId/followUpDate.
 
-## 12. InterviewSession
+## 13. InterviewSession
 
 Fields: userId, targetJobDescriptionId, matchReportId, type, status, questions, answers, evaluations, progress, timestamps.
 
-## 13. AuditLog
+## 14. AuditLog
 
 Fields: actorUserId, action, resourceType, resourceId, result, metadata, IP/device class, timestamps.
 
 Retain only necessary security metadata and redact candidate content. Define a retention policy before production.
 
-## 14. Query and Scaling Strategy
+## 15. Query and Scaling Strategy
 
 - Avoid unbounded collections and API list scans.
 - Use cursor or page-number pagination where clear; enforce limits.
@@ -123,6 +131,6 @@ Retain only necessary security metadata and redact candidate content. Define a r
 - Pool and reuse MongoDB connections.
 - Maintain backups and test restoration.
 
-## 15. Ownership and Index Review
+## 16. Ownership and Index Review
 
 Every user-owned collection has a mandatory `userId` access rule or an enforced owner reference. Compound indexes prioritize user ownership before status, sort, or time fields. Cross-user access is tested for profile, resume, chunk, job, match, tailored resume, application, interview, refresh-session, and audit resources.

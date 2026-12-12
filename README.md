@@ -1,6 +1,6 @@
 # CareerPilot AI
 
-CareerPilot AI is an AI-powered career intelligence platform. This repository is in the Phase 1 foundation stage.
+CareerPilot AI is an AI-powered career intelligence platform. The repository includes the Phase 1 foundation and Phase 2 authentication foundation.
 
 ## Local development
 
@@ -16,11 +16,11 @@ Start infrastructure:
 docker compose up -d
 ```
 
-Install and start:
+Configure and start:
 
 ```powershell
-npm ci
 copy .env.example .env
+npm ci
 npm run dev
 ```
 
@@ -30,7 +30,9 @@ Services:
 - API: http://localhost:5000
 - Health: http://localhost:5000/api/v1/health
 
-MongoDB and Redis run locally through Docker Compose. Development storage is local and development email delivery is log-only. AI keys are not required for the foundation health and shell.
+MongoDB and Redis run locally through Docker Compose. The API loads the root `.env` in Node 22. Development auth cookies are not Secure on localhost; production requires HTTPS and Secure cookies. Development storage is local and development email delivery is log-only. AI keys are not required for authentication.
+
+Authentication routes are documented in [docs/API_DESIGN.md](./docs/API_DESIGN.md); cookie, CSRF and session decisions are described in [docs/AUTHENTICATION_DESIGN.md](./docs/AUTHENTICATION_DESIGN.md). The web client uses HttpOnly auth cookies and does not persist tokens in browser storage.
 
 ## Validation
 
