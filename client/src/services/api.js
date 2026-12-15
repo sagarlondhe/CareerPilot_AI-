@@ -50,5 +50,6 @@ async function baseQueryWithReauth(args, apiContext, extraOptions) {
 export const api = createApi({
   reducerPath: 'api',
   baseQuery: baseQueryWithReauth,
+  tagTypes: ['CareerProfile'],
   endpoints: () => ({})
 });

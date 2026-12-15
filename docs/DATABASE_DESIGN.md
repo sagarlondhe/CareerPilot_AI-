@@ -67,11 +67,11 @@ Indexes: `{ userId: 1, revokedAt: 1, expiresAt: 1 }`; TTL on `expiresAt` for eve
 
 ## 6. CareerProfile
 
-Fields: userId, headline, summary, personal information, technicalSkills, softSkills, experience[], education[], projects[], certifications[], achievements[], links, completion, timestamps.
-
-Fields for evidence status: sourceType, sourceId, section, reviewStatus, confidence where applicable.
+Fields: userId, headline, professional summary, current title/company, experience duration, personal information, career preferences and salary range, technicalSkills[], softSkills[], workExperience[], education[], projects[], certifications[], achievements[], links, derived completion metadata, timestamps.
 
 Indexes: { userId: 1 } unique.
+
+The Phase 3 implementation stores embedded education, experience, skill, project, certification, and achievement subdocuments in one unique profile per user. Nested subdocument IDs permit collection add/remove and section-level editing. Profile writes always filter by the authenticated `userId`; skill additions check normalized names atomically, and nested preference updates use dotted `$set` fields to preserve omitted siblings. Completion is derived from section presence and returned as derived metadata; partially completed profiles remain valid.
 
 ## 7. Resume
 

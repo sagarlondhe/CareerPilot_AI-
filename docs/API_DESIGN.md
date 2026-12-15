@@ -77,10 +77,26 @@ Errors use the standard error envelope. Invalid credentials return `401 INVALID_
 
 Email verification, forgot/reset password and profile modification are not implemented.
 
-### Profile and Resumes
+### Career Profile (Phase 3)
 
-- GET/PUT `/profile`
-- PATCH `/profile/{section}`
+- `GET /profile` — authenticated user's profile; `null` profile data if none exists.
+- `POST /profile` — create the profile for the authenticated principal.
+- `PUT /profile` — create or replace the authenticated user's profile.
+- `PATCH /profile/basic` — update headline and professional information.
+- `PATCH /profile/preferences` — update career preferences.
+- `PATCH /profile/personal` — update personal location/contact fields.
+- `PATCH /profile/links` — update links and preferred locations.
+- `PATCH /profile/details` — atomically update any provided personal information, career preferences, and links.
+- `PATCH /profile/education`, `/experience`, `/technical-skills`, `/soft-skills`, `/projects`, `/certifications`, `/achievements` — replace a section array.
+- `POST /profile/{collection}` — add an education, experience, skill, project, certification, or achievement entry.
+- `DELETE /profile/{collection}/{entryId}` — remove an entry owned by the authenticated profile.
+
+Section-level `PATCH` operations are the supported interface for editing existing repeated entries. Clients may preserve an existing subdocument `_id` for stable entry identity, but ownership remains derived only from the authenticated principal. Preference patches update nested salary fields without replacing omitted siblings, allow explicit `null` to clear one value, and validate partial changes against the saved range. The compound details patch uses one atomic MongoDB document update. Deleting a missing or non-owned entry returns `404 ENTRY_NOT_FOUND`.
+
+Profile mutations require authentication, CSRF validation, and exact Origin/Referer validation. Ownership is derived from `req.auth.user.id`; client-supplied user IDs are rejected or ignored. Collection entries support Mongoose subdocument IDs and date-range validation.
+
+### Resumes
+
 - POST `/resumes`
 - GET `/resumes`
 - GET `/resumes/{id}`

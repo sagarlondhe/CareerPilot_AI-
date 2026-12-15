@@ -6,8 +6,9 @@ import { env } from '../../config/env.js';
 import { hashPassword } from './password.js';
 import { RefreshSession } from './models/RefreshSession.js';
 import { User } from './models/User.js';
+import { resolveDisposableMongoUri } from '../../test/testDatabase.js';
 
-const mongoUri = process.env.MONGO_URI_TEST;
+const mongoUri = resolveDisposableMongoUri('MONGO_URI_AUTH_TEST', 'careerpilot_auth_test');
 const describeMongo = mongoUri ? describe : describe.skip;
 const origin = process.env.CLIENT_URL || 'http://localhost:5173';
 
@@ -24,7 +25,13 @@ describeMongo('MongoDB-backed authentication integration', () => {
   });
 
   afterAll(async () => {
-    await mongoose.disconnect();
+    try {
+      if (mongoose.connection.readyState === 1) {
+        await Promise.all([User.deleteMany({}), RefreshSession.deleteMany({})]);
+      }
+    } finally {
+      await mongoose.disconnect();
+    }
   });
 
   async function createAgent() {

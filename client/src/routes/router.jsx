@@ -6,6 +6,7 @@ import NotFound from '../pages/NotFound';
 import ErrorBoundary from '../components/ErrorBoundary';
 import GuestOnlyRoute from '../features/auth/GuestOnlyRoute';
 import ProtectedRoute from '../features/auth/ProtectedRoute';
+import Profile from '../pages/Profile';
 
 const Login = lazy(() => import('../pages/Login'));
 const Register = lazy(() => import('../pages/Register'));
@@ -30,7 +31,10 @@ export const router = createBrowserRouter([
       },
       {
         element: <ProtectedRoute />,
-        children: [{ index: true, element: <Dashboard /> }]
+        children: [
+          { index: true, element: <Dashboard /> },
+          { path: '/profile', element: <Profile /> }
+        ]
       },
       { path: '*', element: <NotFound /> }
     ]

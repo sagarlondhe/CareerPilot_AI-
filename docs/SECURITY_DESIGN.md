@@ -25,6 +25,9 @@ Primary threats: account takeover, IDOR, cross-user RAG retrieval, malicious upl
 - Load resources only with both resourceId and userId.
 - Reject mismatched ownership with 403 or neutral 404 according to abuse considerations.
 - Keep admin roles separate and do not grant broad candidate-content access.
+- Career profiles use strict Zod request schemas and derive ownership exclusively from the authenticated access credential.
+- The career profile collection requires a unique userId index and exposes no client-controlled ownership fields.
+- Profile collection mutations filter by both authenticated owner and subdocument ID; skill additions enforce duplicate checks in the atomic database update.
 
 ## 4. Input and Output
 
@@ -69,13 +72,14 @@ Primary threats: account takeover, IDOR, cross-user RAG retrieval, malicious upl
 - Secret manager in production.
 - Separate dev/test/staging/prod credentials.
 - No secrets in Git or build artifacts.
-- Production rejects development auth-secret placeholders and insecure cookie settings.
+- Staging, test, and production reject missing or known-placeholder auth secrets; all supplied secrets must be distinct and at least 32 characters. Production also requires Secure cookies and HTTPS.
 - Key rotation procedures.
 
 ## 9. Privacy and Logging
 
 - Do not log passwords, tokens, resume text, user questions or provider prompts.
-- Redact sensitive fields centrally.
+- HTTP request/response serializers use an allowlist (request ID, method, known route group, and response status); query strings and headers are excluded. Structured errors log only safe metadata.
+- Redact sensitive fields centrally, including credentials and error messages/stacks.
 - Audit authentication-sensitive and material approval/export/delete actions.
 - Define retention/deletion and backup handling for personal data.
 

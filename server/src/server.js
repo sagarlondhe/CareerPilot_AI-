@@ -27,6 +27,9 @@ async function start() {
 }
 
 start().catch((error) => {
-  logger.fatal({ err: error }, 'API startup failed');
+  logger.fatal({
+    errorName: error?.name,
+    errorCode: error?.code
+  }, 'API startup failed');
   process.exit(1);
 });

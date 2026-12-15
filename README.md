@@ -34,6 +34,10 @@ MongoDB and Redis run locally through Docker Compose. The API loads the root `.e
 
 Authentication routes are documented in [docs/API_DESIGN.md](./docs/API_DESIGN.md); cookie, CSRF and session decisions are described in [docs/AUTHENTICATION_DESIGN.md](./docs/AUTHENTICATION_DESIGN.md). The web client uses HttpOnly auth cookies and does not persist tokens in browser storage.
 
+The career profile module provides authenticated profile editing, nested repeated-entry management, preferences, skills, links, and derived completeness. Profile mutations preserve unrelated sections, and MongoDB auth/profile integration tests use separate disposable databases. See [docs/CAREER_PROFILE_DESIGN.md](./docs/CAREER_PROFILE_DESIGN.md) and [docs/TESTING_STRATEGY.md](./docs/TESTING_STRATEGY.md).
+
+Outside development, configure unique access-token, refresh-token, and CSRF secrets of at least 32 characters. Staging, test, and production reject missing or known-placeholder values.
+
 ## Validation
 
 ```powershell

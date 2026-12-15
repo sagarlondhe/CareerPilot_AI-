@@ -99,4 +99,16 @@ Phase completion requires:
 - AI schema/grounding test passing,
 - actual command results reported.
 
-MongoDB-backed auth integration tests run when `MONGO_URI_TEST` points to a dedicated disposable test database; they are skipped when it is unset. Locally, start Compose and set `MONGO_URI_TEST=mongodb://127.0.0.1:27017/careerpilot_auth_test` before running the server or root test command. CI provisions MongoDB and sets this variable. Never point it at a development or production database.
+MongoDB-backed auth and career-profile integration tests use separate disposable databases and require `MONGO_URI_AUTH_TEST=mongodb://127.0.0.1:27017/careerpilot_auth_test` and `MONGO_URI_PROFILE_TEST=mongodb://127.0.0.1:27017/careerpilot_profile_test`. The test helper rejects remote hosts and unexpected database names before any collection cleanup. These suites are skipped locally when their variables are absent; CI supplies both URIs and fails if either is missing. Run the server test suite with those two variables configured to execute all integration tests. Never point them at a shared development, staging, or production instance.
+
+PowerShell example:
+
+```powershell
+$env:MONGO_URI_AUTH_TEST = "mongodb://127.0.0.1:27017/careerpilot_auth_test"
+$env:MONGO_URI_PROFILE_TEST = "mongodb://127.0.0.1:27017/careerpilot_profile_test"
+npm run test -w server
+```
+
+Auth and profile integration suites clear only their dedicated local test database collections before each test and after completion. They verify persistence, nested and compound updates, uniqueness under concurrent skill addition, cross-user isolation, mass-assignment rejection, and the unique owner index.
+
+Phase 3.1/3.2 profile coverage includes repeated-entry replacement and preservation, career preference updates, partial salary-range validation and sibling preservation, duplicate prevention across profile writes and concurrent skill additions, missing-entry deletion, authenticated ownership, and safe nested updates.

@@ -1,5 +1,19 @@
 import { z } from 'zod';
 
+const developmentSecrets = {
+  ACCESS_TOKEN_SECRET: 'development-access-secret-change-me-123',
+  REFRESH_TOKEN_SECRET: 'development-refresh-secret-change-me-123',
+  CSRF_SECRET: 'development-csrf-secret-change-me-123456'
+};
+
+function isPlaceholderSecret(value) {
+  return value === developmentSecrets.ACCESS_TOKEN_SECRET
+    || value === developmentSecrets.REFRESH_TOKEN_SECRET
+    || value === developmentSecrets.CSRF_SECRET
+    || value.startsWith('dev-only-')
+    || /\b(change[-_ ]?me|placeholder|example|sample|your[-_ ]|replace[-_ ]?me|development)\b/i.test(value);
+}
+
 export const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'staging', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(5000),
@@ -8,9 +22,9 @@ export const envSchema = z.object({
   }).default('http://localhost:5173'),
   MONGO_URI: z.string().min(1).default('mongodb://127.0.0.1:27017/careerpilot'),
   REDIS_URL: z.string().min(1).default('redis://127.0.0.1:6379'),
-  ACCESS_TOKEN_SECRET: z.string().min(32).default('development-access-secret-change-me-123'),
-  REFRESH_TOKEN_SECRET: z.string().min(32).default('development-refresh-secret-change-me-123'),
-  CSRF_SECRET: z.string().min(32).default('development-csrf-secret-change-me-123456'),
+  ACCESS_TOKEN_SECRET: z.string().min(32).optional(),
+  REFRESH_TOKEN_SECRET: z.string().min(32).optional(),
+  CSRF_SECRET: z.string().min(32).optional(),
   ACCESS_TOKEN_TTL: z.string().regex(/^\d+[smhd]$/).default('10m'),
   REFRESH_SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(30),
   MAX_REFRESH_ROTATIONS: z.coerce.number().int().positive().max(10000).default(1000),
@@ -36,23 +50,31 @@ export const envSchema = z.object({
     });
   }
 
-  if (config.NODE_ENV === 'production') {
-    const unsafeSecrets = [
-      ['ACCESS_TOKEN_SECRET', config.ACCESS_TOKEN_SECRET, 'development-access-secret-change-me-123'],
-      ['REFRESH_TOKEN_SECRET', config.REFRESH_TOKEN_SECRET, 'development-refresh-secret-change-me-123'],
-      ['CSRF_SECRET', config.CSRF_SECRET, 'development-csrf-secret-change-me-123456']
-    ];
-
-    for (const [key, value, placeholder] of unsafeSecrets) {
-      if (value === placeholder || value.startsWith('dev-only-')) {
+  if (config.NODE_ENV !== 'development') {
+    const secretKeys = Object.keys(developmentSecrets);
+    for (const key of secretKeys) {
+      const value = config[key];
+      if (!value || isPlaceholderSecret(value)) {
         context.addIssue({
           code: 'custom',
           path: [key],
-          message: `${key} must be explicitly configured in production`
+          message: `${key} must be explicitly configured with a non-placeholder value outside development`
         });
       }
     }
+    for (let index = 0; index < secretKeys.length; index += 1) {
+      const key = secretKeys[index];
+      if (config[key] && secretKeys.slice(0, index).some((otherKey) => config[otherKey] === config[key])) {
+        context.addIssue({
+          code: 'custom',
+          path: [key],
+          message: `${key} must not reuse another authentication secret`
+        });
+      }
+    }
+  }
 
+  if (config.NODE_ENV === 'production') {
     if (config.COOKIE_SECURE !== 'true') {
       context.addIssue({
         code: 'custom',
@@ -78,4 +100,9 @@ if (!parsed.success) {
   throw new Error('Invalid environment configuration');
 }
 
-export const env = parsed.data;
+export const env = {
+  ...parsed.data,
+  ACCESS_TOKEN_SECRET: parsed.data.ACCESS_TOKEN_SECRET || developmentSecrets.ACCESS_TOKEN_SECRET,
+  REFRESH_TOKEN_SECRET: parsed.data.REFRESH_TOKEN_SECRET || developmentSecrets.REFRESH_TOKEN_SECRET,
+  CSRF_SECRET: parsed.data.CSRF_SECRET || developmentSecrets.CSRF_SECRET
+};

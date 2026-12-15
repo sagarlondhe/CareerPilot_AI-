@@ -19,7 +19,14 @@ export function notFoundHandler(req, res) {
 export function errorHandler(error, req, res, next) {
   if (res.headersSent) return next(error);
   const statusCode = error.statusCode || 500;
-  if (statusCode >= 500) logger.error({ err: error, requestId: req.id }, 'Unhandled API error');
+  if (statusCode >= 500) {
+    logger.error({
+      requestId: req.id,
+      errorName: error.name,
+      errorCode: error.code,
+      statusCode
+    }, 'Unhandled API error');
+  }
 
   res.status(statusCode).json({
     success: false,
