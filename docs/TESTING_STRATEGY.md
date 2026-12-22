@@ -99,16 +99,23 @@ Phase completion requires:
 - AI schema/grounding test passing,
 - actual command results reported.
 
-MongoDB-backed auth and career-profile integration tests use separate disposable databases and require `MONGO_URI_AUTH_TEST=mongodb://127.0.0.1:27017/careerpilot_auth_test` and `MONGO_URI_PROFILE_TEST=mongodb://127.0.0.1:27017/careerpilot_profile_test`. The test helper rejects remote hosts and unexpected database names before any collection cleanup. These suites are skipped locally when their variables are absent; CI supplies both URIs and fails if either is missing. Run the server test suite with those two variables configured to execute all integration tests. Never point them at a shared development, staging, or production instance.
+MongoDB-backed auth, career-profile and resume integration tests use separate disposable databases and require `MONGO_URI_AUTH_TEST=mongodb://127.0.0.1:27017/careerpilot_auth_test`, `MONGO_URI_PROFILE_TEST=mongodb://127.0.0.1:27017/careerpilot_profile_test`, and `MONGO_URI_RESUME_TEST=mongodb://127.0.0.1:27017/careerpilot_resume_test`. Resume/BullMQ recovery tests use `REDIS_TEST_URL=redis://127.0.0.1:6379/15` and `REDIS_URL=redis://127.0.0.1:6379/15`; they generate unique queue names and never flush a Redis database. Test helpers reject non-local hosts and unexpected database names before cleanup. These suites may be skipped locally when variables are absent; CI supplies all URIs and fails if any is missing. Never point them at a shared development, staging, or production database.
 
 PowerShell example:
 
 ```powershell
 $env:MONGO_URI_AUTH_TEST = "mongodb://127.0.0.1:27017/careerpilot_auth_test"
 $env:MONGO_URI_PROFILE_TEST = "mongodb://127.0.0.1:27017/careerpilot_profile_test"
+$env:MONGO_URI_RESUME_TEST = "mongodb://127.0.0.1:27017/careerpilot_resume_test"
+$env:REDIS_TEST_URL = "redis://127.0.0.1:6379/15"
+$env:REDIS_URL = $env:REDIS_TEST_URL
 npm run test -w server
+npm run test:integration
+npm run test -w worker
 ```
 
 Auth and profile integration suites clear only their dedicated local test database collections before each test and after completion. They verify persistence, nested and compound updates, uniqueness under concurrent skill addition, cross-user isolation, mass-assignment rejection, and the unique owner index.
+
+Resume integration tests verify durable upload when enqueueing fails, private storage cleanup, owner isolation, retry endpoint attempts, real BullMQ dispatch/worker processing, transient retries, stale-attempt rejection, pending-record recovery after dispatcher restart, repeated dispatch idempotency, deletion during processing and before recovery, metadata redaction, and resume index creation. Worker unit tests exercise PDF/DOCX extraction and AI parser validation with generated synthetic documents and mocked provider responses only.
 
 Phase 3.1/3.2 profile coverage includes repeated-entry replacement and preservation, career preference updates, partial salary-range validation and sibling preservation, duplicate prevention across profile writes and concurrent skill additions, missing-entry deletion, authenticated ownership, and safe nested updates.

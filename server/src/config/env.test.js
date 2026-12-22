@@ -66,4 +66,11 @@ describe('environment configuration', () => {
     expect(result.success).toBe(false);
     expect(result.error.issues.some((issue) => issue.path[0] === 'REFRESH_TOKEN_SECRET')).toBe(true);
   });
+
+  test('accepts the existing openai provider alias and normalizes it', () => {
+    const result = envSchema.safeParse({ AI_PROVIDER: 'openai' });
+
+    expect(result.success).toBe(true);
+    expect(result.data.AI_PROVIDER).toBe('openai-compatible');
+  });
 });

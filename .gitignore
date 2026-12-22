@@ -6,5 +6,6 @@ dist/
 coverage/
 logs/
 storage/uploads/
+private/
 *.log
 .DS_Store

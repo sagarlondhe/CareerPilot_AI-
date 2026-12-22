@@ -12,7 +12,7 @@ The detailed numbered phase prompts are canonical for implementation. Master pro
 | 3 | Career profile | owned profile CRUD, nested section and repeated-entry editing, preferences, skill editing, completion metadata, frontend editors, and ownership tests |
 | 3.1 | Career profile completion | completed repeated-entry editing, career preferences, skill editing, and duplicate-skill safeguards |
 | 3.2 | Career profile hardening | atomic duplicate-skill prevention, safe partial updates, ownership-scoped deletion, secure logging/secrets, isolated MongoDB integration tests, and CI enforcement |
-| 4 | Resume upload/parsing | private processing and review |
+| 4 | Resume upload/parsing | private processing and review (implemented; pending review/approval) |
 | 5 | Job description intelligence | validated structured analysis |
 | 6 | Hybrid matching | explainable/evaluated reports |
 | 7 | AI Resume Studio | grounded, approved generation |

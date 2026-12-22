@@ -47,6 +47,11 @@ Primary threats: account takeover, IDOR, cross-user RAG retrieval, malicious upl
 - Malware scanning when a viable provider is available.
 - Never execute or render user files in a privileged context.
 - Delete storage objects and database records consistently.
+- Owner-scope every resume lookup/download/retry/delete.
+- Verify PDF/DOCX signatures and declared MIME types; reject malformed or protected documents.
+- Store files under generated random keys outside public directories.
+- Exclude the `private/` local storage root from Git and serve only owner-authorized downloads.
+- Exclude private storage, environment files, and dependency/build output from Docker build contexts.
 
 ## 6. AI Security
 

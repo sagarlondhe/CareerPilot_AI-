@@ -6,9 +6,11 @@
     "dev": "node --env-file-if-exists=../.env --watch src/server.js",
     "start": "node --env-file-if-exists=../.env src/server.js",
     "lint": "eslint src",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:integration": "vitest run src/modules/auth/auth.mongo.integration.test.js src/modules/career-profile/career-profile.mongo.integration.test.js src/modules/resume/resume.mongo.integration.test.js"
   },
   "dependencies": {
+    "adm-zip": "^0.6.1",
     "argon2": "^0.41.1",
     "bullmq": "^5.34.3",
     "cookie-parser": "^1.4.7",
@@ -18,7 +20,10 @@
     "helmet": "^8.0.0",
     "ioredis": "^5.4.2",
     "jose": "^6.0.11",
+    "mammoth": "^1.13.1",
     "mongoose": "^9.13.4",
+    "multer": "^2.5.0",
+    "pdf-parse": "^2.4.5",
     "pino": "^9.6.0",
     "pino-http": "^10.4.0",
     "rate-limit-redis": "^4.2.0",

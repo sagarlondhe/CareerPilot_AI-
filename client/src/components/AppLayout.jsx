@@ -1,5 +1,5 @@
 import { Outlet, NavLink } from 'react-router-dom';
-import { LayoutDashboard, UserRound } from 'lucide-react';
+import { LayoutDashboard, UserRound, FileText } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { useState } from 'react';
 import { useLogoutMutation } from '../features/auth/authApi';
@@ -50,6 +50,9 @@ export default function AppLayout() {
                 </NavLink>
                 <NavLink to="/profile" className={({ isActive }) => `mt-1 flex items-center gap-2 rounded-md px-3 py-2 text-sm ${isActive ? 'bg-slate-100 text-slate-950' : 'text-slate-600'}`}>
                   <UserRound size={16} /> Career Profile
+                </NavLink>
+                <NavLink to="/resumes" className={({ isActive }) => `mt-1 flex items-center gap-2 rounded-md px-3 py-2 text-sm ${isActive ? 'bg-slate-100 text-slate-950' : 'text-slate-600'}`}>
+                  <FileText size={16} /> Resumes
                 </NavLink>
               </>
             )}

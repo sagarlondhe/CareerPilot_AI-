@@ -3,14 +3,20 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node --watch src/index.js",
-    "start": "node src/index.js",
-    "lint": "eslint src"
+    "dev": "node --env-file-if-exists=../.env --watch src/index.js",
+    "start": "node --env-file-if-exists=../.env src/index.js",
+    "lint": "eslint src",
+    "test": "vitest run"
   },
   "dependencies": {
+    "adm-zip": "^0.6.1",
     "bullmq": "^5.34.3",
     "ioredis": "^5.4.2",
-    "pino": "^9.6.0"
+    "mammoth": "^1.13.1",
+    "mongoose": "^9.13.5",
+    "pdf-parse": "^2.4.5",
+    "pino": "^9.6.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "eslint": "^9.17.0"

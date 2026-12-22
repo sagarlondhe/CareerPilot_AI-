@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const developmentSecrets = {
   ACCESS_TOKEN_SECRET: 'development-access-secret-change-me-123',
@@ -40,6 +42,19 @@ export const envSchema = z.object({
   AUTH_REFRESH_LIMIT: z.coerce.number().int().positive().default(30),
   MAX_RESUME_UPLOAD_BYTES: z.coerce.number().int().positive().default(10485760),
   STORAGE_PROVIDER: z.enum(['local', 's3']).default('local'),
+  LOCAL_STORAGE_ROOT: z.string().min(1).default('./private/resumes'),
+  RESUME_QUEUE_NAME: z.string().min(1).default('careerpilot-resume'),
+  RESUME_QUEUE_CONCURRENCY: z.coerce.number().int().positive().max(20).default(2),
+  RESUME_RETRY_ATTEMPTS: z.coerce.number().int().positive().max(10).default(3),
+  RESUME_RETRY_DELAY_MS: z.coerce.number().int().positive().default(5000),
+  AI_PROVIDER: z.preprocess(
+    (value) => value === 'openai' ? 'openai-compatible' : value,
+    z.enum(['disabled', 'openai-compatible'])
+  ).default('disabled'),
+  AI_API_KEY: z.string().optional(),
+  AI_BASE_URL: z.string().url().optional(),
+  AI_MODEL: z.string().min(1).default('gpt-4o-mini'),
+  AI_TIMEOUT_MS: z.coerce.number().int().positive().default(30000),
   EMAIL_PROVIDER: z.enum(['log', 'smtp']).default('log')
 }).superRefine((config, context) => {
   if (config.COOKIE_SAME_SITE === 'none' && config.COOKIE_SECURE !== 'true') {
@@ -102,6 +117,9 @@ if (!parsed.success) {
 
 export const env = {
   ...parsed.data,
+  LOCAL_STORAGE_ROOT: path.isAbsolute(parsed.data.LOCAL_STORAGE_ROOT)
+    ? parsed.data.LOCAL_STORAGE_ROOT
+    : path.resolve(fileURLToPath(new URL('../../../', import.meta.url)), parsed.data.LOCAL_STORAGE_ROOT),
   ACCESS_TOKEN_SECRET: parsed.data.ACCESS_TOKEN_SECRET || developmentSecrets.ACCESS_TOKEN_SECRET,
   REFRESH_TOKEN_SECRET: parsed.data.REFRESH_TOKEN_SECRET || developmentSecrets.REFRESH_TOKEN_SECRET,
   CSRF_SECRET: parsed.data.CSRF_SECRET || developmentSecrets.CSRF_SECRET

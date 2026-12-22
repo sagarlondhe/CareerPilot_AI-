@@ -97,11 +97,14 @@ Profile mutations require authentication, CSRF validation, and exact Origin/Refe
 
 ### Resumes
 
-- POST `/resumes`
-- GET `/resumes`
-- GET `/resumes/{id}`
-- PATCH `/resumes/{id}/extracted`
-- DELETE `/resumes/{id}`
+Phase 4 implements authenticated, owner-scoped resume management:
+
+- `POST /resumes` — multipart upload field `resume`; accepts PDF/DOCX only and returns `202` with the saved resume and `processingQueued`. If Redis is unavailable, the file remains privately stored as `pending` and the worker dispatches it after Redis returns.
+- `GET /resumes?page=&limit=` — owner-paginated metadata.
+- `GET /resumes/{id}` — owner metadata, status, private text preview and parsed data.
+- `GET /resumes/{id}/download` — owner-only private file stream.
+- `POST /resumes/{id}/retry` — idempotent retry for an eligible failed resume.
+- `DELETE /resumes/{id}` — owner-only database/storage deletion.
 
 ### Future Jobs, Matching and Resume Studio (not implemented)
 

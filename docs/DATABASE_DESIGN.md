@@ -75,11 +75,17 @@ The Phase 3 implementation stores embedded education, experience, skill, project
 
 ## 7. Resume
 
-Fields: userId, storageKey, originalName, mimeType, size, fileHash, status, processingVersion, extractedData, sourceTextStatus, uncertainty, timestamps.
+Phase 4 implements a `resumes` collection with:
 
-No raw extracted text in logs or API payloads outside retrieval-approved flows.
+- userId, originalName, storageKey, storageProvider, extension, verifiedMimeType, size and SHA-256 checksum.
+- lifecycle status plus separate extractionStatus and parsingStatus.
+- extracted text for the authenticated owner's detail response, parsedData, processing attempt/version, retry count and safe error metadata.
+- processing timestamps and normal Mongoose timestamps.
+- `pending` is the durable pending-dispatch state when Redis cannot accept a job; the worker also recognizes legacy `uploaded` records and enqueues both after reconnect. `deleting` is a recoverable deletion tombstone used until private storage cleanup succeeds.
 
-Indexes: { userId: 1, createdAt: -1 }, { userId: 1, status: 1 }, optional unique hash for duplicate detection.
+No storage key or extracted text is emitted in logs. Extracted text is retained privately and the public API excludes storage keys/checksums.
+
+Indexes: `{ userId: 1, createdAt: -1 }`, `{ userId: 1, status: 1, createdAt: -1 }`, `{ userId: 1, checksum: 1 }`, and sparse `{ processingAttemptId: 1 }`.
 
 ## 8. ResumeChunk
 

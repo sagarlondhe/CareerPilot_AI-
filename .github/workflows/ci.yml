@@ -10,6 +10,9 @@ jobs:
     env:
       MONGO_URI_AUTH_TEST: mongodb://127.0.0.1:27017/careerpilot_auth_test
       MONGO_URI_PROFILE_TEST: mongodb://127.0.0.1:27017/careerpilot_profile_test
+      MONGO_URI_RESUME_TEST: mongodb://127.0.0.1:27017/careerpilot_resume_test
+      REDIS_URL: redis://127.0.0.1:6379/15
+      REDIS_TEST_URL: redis://127.0.0.1:6379/15
     services:
       mongo:
         image: mongo:7
@@ -17,6 +20,15 @@ jobs:
           - 27017:27017
         options: >-
           --health-cmd "mongosh --quiet --eval 'db.adminCommand({ ping: 1 }).ok'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
@@ -29,4 +41,5 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run test
+      - run: npm run test:integration
       - run: npm run build

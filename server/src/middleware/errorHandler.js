@@ -18,6 +18,13 @@ export function notFoundHandler(req, res) {
 
 export function errorHandler(error, req, res, next) {
   if (res.headersSent) return next(error);
+  if (error?.code === 'LIMIT_FILE_SIZE') {
+    res.status(413).json({
+      success: false,
+      error: { code: 'RESUME_TOO_LARGE', message: 'The resume exceeds the upload size limit', details: [] }
+    });
+    return;
+  }
   const statusCode = error.statusCode || 500;
   if (statusCode >= 500) {
     logger.error({
@@ -32,7 +39,9 @@ export function errorHandler(error, req, res, next) {
     success: false,
     error: {
       code: error.code || 'INTERNAL_ERROR',
-      message: statusCode >= 500 ? 'An unexpected error occurred' : error.message,
+      message: error instanceof AppError || statusCode < 500
+        ? error.message
+        : 'An unexpected error occurred',
       details: error.details || []
     }
   });

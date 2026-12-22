@@ -10,10 +10,11 @@ import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { logger } from './shared/logger.js';
 import { createAuthRouter } from './modules/auth/auth.routes.js';
 import { createCareerProfileRouter } from './modules/career-profile/career-profile.routes.js';
+import { createResumeRouter } from './modules/resume/resume.routes.js';
 
 function safeRequestSerializer(req) {
   const requestPath = typeof req.url === 'string' ? req.url.split('?')[0] : '';
-  const knownRouteGroup = ['/api/v1/auth', '/api/v1/profile', '/api/v1/health']
+  const knownRouteGroup = ['/api/v1/auth', '/api/v1/profile', '/api/v1/resumes', '/api/v1/health']
     .find((group) => requestPath === group || requestPath.startsWith(`${group}/`));
   const route = knownRouteGroup || 'unmatched';
   return { id: req.id, method: req.method, route };
@@ -34,6 +35,7 @@ function safeErrorSerializer(error) {
 export function createApp({
   authenticationService,
   careerProfileService,
+  resumeService,
   requestLogger = logger
 } = {}) {
   const app = express();
@@ -76,6 +78,7 @@ export function createApp({
   app.use('/api/v1', healthRouter);
   app.use('/api/v1/auth', createAuthRouter(authenticationService));
   app.use('/api/v1/profile', createCareerProfileRouter(authenticationService, careerProfileService));
+  app.use('/api/v1/resumes', createResumeRouter(authenticationService, resumeService));
   app.use(notFoundHandler);
   app.use(errorHandler);
   return app;

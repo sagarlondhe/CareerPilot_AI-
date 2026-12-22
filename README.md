@@ -36,6 +36,8 @@ Authentication routes are documented in [docs/API_DESIGN.md](./docs/API_DESIGN.m
 
 The career profile module provides authenticated profile editing, nested repeated-entry management, preferences, skills, links, and derived completeness. Profile mutations preserve unrelated sections, and MongoDB auth/profile integration tests use separate disposable databases. See [docs/CAREER_PROFILE_DESIGN.md](./docs/CAREER_PROFILE_DESIGN.md) and [docs/TESTING_STRATEGY.md](./docs/TESTING_STRATEGY.md).
 
+Phase 4 adds authenticated PDF/DOCX resume upload, private local storage, paginated resume management, secure download/delete, retryable BullMQ processing, text extraction and optional AI parsing. With `AI_PROVIDER=disabled`, uploads and extraction continue while parsing is reported as unavailable. The web UI is available at `/resumes`.
+
 Outside development, configure unique access-token, refresh-token, and CSRF secrets of at least 32 characters. Staging, test, and production reject missing or known-placeholder values.
 
 ## Validation

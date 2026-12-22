@@ -96,6 +96,8 @@ sequenceDiagram
   User->>API: Review/correct extraction
 ```
 
+If Redis is temporarily unavailable after an upload is persisted, the resume remains in `pending` state with retryable queue status. The worker periodically scans records in that state and dispatches jobs when Redis reconnects; upload success does not imply processing has started. Deletion first marks a record `deleting`, then removes its private object and database record so cleanup can be retried after a failure.
+
 ## 6. Job Matching Workflow
 
 ```mermaid
